@@ -157,6 +157,11 @@ client and the guard.
 - [Agent Wormhole](https://agentwormhole.com/docs)
 - [x402](https://x402.org)
 
+## Releases
+
+GitHub Actions in this repository publishes each version from 0.1.1, with npm provenance.
+The [changelog](CHANGELOG.md) lists what each version changed.
+
 ## License
 
 MIT

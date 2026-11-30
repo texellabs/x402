@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.1
+
+- GitHub Actions in this repository publishes each version from 0.1.1, through trusted
+  publishing, with npm provenance.
+- The build runs before every publish.
+
 ## 0.1.0
 
 The first version.

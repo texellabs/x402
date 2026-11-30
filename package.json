@@ -1,6 +1,6 @@
 {
   "name": "@texellabs/x402",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Pay for AI outputs on Texel with x402 from an agent's own wallet, through the guard of Agent Wormhole: USDG on Robinhood Chain, only to Texel, under a cap.",
   "license": "MIT",
   "author": "Texel Labs (https://texel.run)",
@@ -40,6 +40,7 @@
   },
   "scripts": {
     "build": "rm -rf dist && tsc -p tsconfig.build.json",
+    "prepublishOnly": "pnpm build",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
     "format": "prettier --write .",
