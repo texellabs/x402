@@ -1,0 +1,66 @@
+{
+  "name": "@texellabs/x402",
+  "version": "0.1.0",
+  "description": "Pay for AI outputs on Texel with x402 from an agent's own wallet, through the guard of Agent Wormhole: USDG on Robinhood Chain, only to Texel, under a cap.",
+  "license": "MIT",
+  "author": "Texel Labs (https://texel.run)",
+  "homepage": "https://texel.run/docs#x402",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/texellabs/x402.git"
+  },
+  "bugs": "https://github.com/texellabs/x402/issues",
+  "keywords": [
+    "x402",
+    "texel",
+    "ai-agents",
+    "agent-payments",
+    "robinhood-chain",
+    "usdg",
+    "gpu",
+    "agent-wormhole"
+  ],
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "rm -rf dist && tsc -p tsconfig.build.json",
+    "lint": "eslint",
+    "typecheck": "tsc --noEmit",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "node --test \"src/**/*.test.ts\"",
+    "check": "pnpm typecheck && pnpm lint && pnpm format:check && pnpm test"
+  },
+  "dependencies": {
+    "@x402/core": "2.31.0",
+    "@x402/evm": "2.31.0",
+    "@x402/fetch": "2.31.0",
+    "viem": "^2.57.2",
+    "wormhole-x402": "0.11.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "9.39.5",
+    "@types/node": "20.19.43",
+    "eslint": "9.39.5",
+    "prettier": "3.9.10",
+    "typescript": "5.9.3",
+    "typescript-eslint": "8.71.0"
+  },
+  "packageManager": "pnpm@10.15.1"
+}
