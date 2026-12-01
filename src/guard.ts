@@ -1,6 +1,7 @@
 // The guard of Agent Wormhole around the wallet (the npm package wormhole-x402, free and offline):
-// the wallet signs only a payment that matches the price Texel sent, to the contract of Texel
-// credits, under the cap. The client loads this file only while the guard is on.
+// the wallet signs only a payment that matches the price Texel sent, in the token of the network
+// the agent picked, to the one payee of Texel there, under the cap. The client loads this file
+// only while the guard is on.
 import type { LocalAccount } from "viem/accounts";
 import { inspectDelivery } from "wormhole-x402/delivery";
 import {
@@ -10,7 +11,7 @@ import {
   type EvmPaymentQuote,
   type EvmPaymentRequirements,
 } from "wormhole-x402/evm";
-import { texel } from "./texel.ts";
+import type { TexelNetwork } from "./texel.ts";
 
 /** What the guard found in one check: its decision and its codes, such as X402-208. */
 export type GuardScan = {
@@ -46,13 +47,20 @@ function scanOf(verdict: {
   };
 }
 
-/** The guard of one client, with the payee and the cap of Texel as its spending policy. */
-export function createGuard(account: LocalAccount, capMicros: bigint): Guard {
+/**
+ * The guard of one client, with the token, the payee, and the cap of Texel on the network of its
+ * payments as its spending policy.
+ */
+export function createGuard(
+  account: LocalAccount,
+  on: TexelNetwork,
+  capMicros: bigint,
+): Guard {
   let quote: EvmPaymentQuote | null = null;
   const signer = guardEvmSigner(account, () => quote, {
     spendPolicy: {
-      maxPerPayment: { [texel.usdg]: capMicros.toString() },
-      payees: [texel.payee],
+      maxPerPayment: { [on.asset]: capMicros.toString() },
+      payees: [on.payee],
     },
   });
   return {

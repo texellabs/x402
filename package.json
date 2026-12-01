@@ -1,7 +1,7 @@
 {
   "name": "@texellabs/x402",
-  "version": "0.1.1",
-  "description": "Pay for AI outputs on Texel with x402 from an agent's own wallet, through the guard of Agent Wormhole: USDG on Robinhood Chain, only to Texel, under a cap.",
+  "version": "0.2.0",
+  "description": "Pay for AI outputs on Texel with x402 from an agent's own wallet, through the guard of Agent Wormhole: USDG on Robinhood Chain or USDC on Base, only to Texel, under a cap.",
   "license": "MIT",
   "author": "Texel Labs (https://texel.run)",
   "homepage": "https://texel.run/docs#x402",
@@ -17,6 +17,8 @@
     "agent-payments",
     "robinhood-chain",
     "usdg",
+    "base",
+    "usdc",
     "gpu",
     "agent-wormhole"
   ],

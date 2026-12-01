@@ -1,7 +1,7 @@
 // The client of x402 for Texel: an agent pays for each output with its own wallet, in USDG on
-// Robinhood Chain, through the guard of Agent Wormhole unless it turns the guard off. Built on the
-// stock client of x402 (@x402/fetch). Texel pays the gas of every payment, so the wallet needs no
-// ETH.
+// Robinhood Chain, or in USDC on Base since 0.2.0, through the guard of Agent Wormhole unless it
+// turns the guard off. Built on the stock client of x402 (@x402/fetch). Texel pays the gas of every
+// payment, so the wallet needs no ETH on either chain.
 import { x402Client } from "@x402/core/client";
 import {
   decodePaymentRequiredHeader,
@@ -22,17 +22,30 @@ import {
   TexelError,
 } from "./errors.ts";
 import type { Guard, GuardScan } from "./guard.ts";
-import { formatUsdg, parseUsdg, refusalOf, sameAddress } from "./policy.ts";
-import { texel } from "./texel.ts";
+import { formatAmount, parseCap, refusalOf, sameAddress } from "./policy.ts";
+import {
+  networks,
+  texel,
+  type NetworkName,
+  type TexelNetwork,
+} from "./texel.ts";
 
 export type TexelX402Options = {
   /** The private key of the wallet that pays, as 0x and 64 hex digits. Give this or `account`. */
   privateKey?: Hex;
   /** A viem account that signs typed data, in place of a private key. */
   account?: LocalAccount;
+  /**
+   * The network the wallet pays on: "robinhood" (USDG on Robinhood Chain) unless set, or "base"
+   * (USDC on Base). Each client pays on one network.
+   */
+  network?: NetworkName;
   /** The guard of Agent Wormhole: on unless this is false. */
   guard?: boolean;
-  /** The most one payment may move, in USDG, such as "0.5": 4 USDG unless set. */
+  /**
+   * The most one payment may move, in the token of the network (USDG or USDC), such as "0.5": 4
+   * unless set.
+   */
   maxPayment?: string;
   /** How long `make` waits for an output, in milliseconds: 15 minutes unless set. */
   timeoutMs?: number;
@@ -57,12 +70,19 @@ export type OutputRequest = {
   image?: string;
 };
 
-/** What an output costs over x402, as Texel sent it. */
+/** What an output costs over x402 on the network of the client, as Texel sent it. */
 export type Price = {
-  usdg: string;
+  /** The price with its token, such as "0.002936 USDG" or "0.002936 USDC". */
+  amount: string;
+  /** The price in micros of its token. */
   micros: bigint;
+  /** The token of the payment. */
+  token: "USDG" | "USDC";
   payee: Address;
+  /** The network of the payment, as CAIP-2. */
   network: string;
+  /** @deprecated Since 0.2.0, read `amount`, which this repeats. */
+  usdg: string;
 };
 
 /** An output of Texel, as GET /outputs/{id} answers it. */
@@ -92,7 +112,16 @@ export type MadeOutput = {
   bytes: Uint8Array;
   /** The file at Texel, which opens with no key for 24 hours. */
   fileUrl: string;
-  payment: { transaction: string; payer: string; usdg: string };
+  payment: {
+    transaction: string;
+    payer: string;
+    /** The network the payment settled on, as CAIP-2. */
+    network: string;
+    /** What the payment moved, with its token, such as "0.002936 USDC". */
+    amount: string;
+    /** @deprecated Since 0.2.0, read `amount`. The price of the output, as Texel reads it. */
+    usdg: string;
+  };
   /** What the guard found in the price and in the answer; null while the guard is off. */
   guard: { price: GuardScan; answer: GuardScan } | null;
 };
@@ -108,8 +137,16 @@ export type TexelX402 = {
   output(id: string): Promise<OutputJob>;
 };
 
-/** What the last price was: what the guard found in it, or why the client refused it. */
-type LastPrice = { scan?: GuardScan; refusal?: string; mimeType?: string };
+/**
+ * What the last price was: what the guard found in it, or why the client refused it, and the
+ * amount the wallet was asked to sign.
+ */
+type LastPrice = {
+  scan?: GuardScan;
+  refusal?: string;
+  mimeType?: string;
+  amount?: string;
+};
 
 /** The paying side of a client, made at its first payment. */
 type Paying = {
@@ -124,12 +161,15 @@ function forget(last: LastPrice): void {
   delete last.scan;
   delete last.refusal;
   delete last.mimeType;
+  delete last.amount;
 }
 
 /** A payment that Texel took, with the output it started. */
 type Paid = {
   job: OutputJob;
   settled: SettleResponse | null;
+  /** The amount the wallet signed, in micros of its token. */
+  amount: string | null;
   scans: { price: GuardScan; answer: GuardScan } | null;
 };
 
@@ -150,6 +190,23 @@ function accountOf(options: TexelX402Options): LocalAccount {
   return privateKeyToAccount(options.privateKey);
 }
 
+function networkOf(name: string | undefined): TexelNetwork {
+  if (name === undefined) return networks.robinhood;
+  if (!Object.hasOwn(networks, name)) {
+    throw new Error(
+      `The network is "robinhood" or "base", not ${JSON.stringify(name)}`,
+    );
+  }
+  return networks[name as NetworkName];
+}
+
+/** Why Texel named no price on a network: Base leaves its 402 for a moment now and then. */
+function noPriceOn(on: TexelNetwork): string {
+  const words = `Texel asked for no payment in ${on.symbol} on ${on.chain} (${on.network})`;
+  if (on === networks.robinhood) return words;
+  return `${words}. Texel leaves ${on.chain} out of its 402 for a moment when it cannot settle there: try again later, or pay in USDG on Robinhood Chain`;
+}
+
 /** The message of an error answer of Texel: its own words when it gives them. */
 function messageOf(body: string): string {
   try {
@@ -165,6 +222,7 @@ function messageOf(body: string): string {
 function refusedPayment(
   error: unknown,
   paying: Paying,
+  on: TexelNetwork,
   capMicros: bigint,
 ): unknown {
   const text =
@@ -192,13 +250,11 @@ function refusedPayment(
   }
   if (text.includes("rejected by spendControls")) {
     return new PriceRefusedError(
-      `The price is more than the cap of ${formatUsdg(capMicros)}`,
+      `The price is more than the cap of ${formatAmount(capMicros, on.symbol)}`,
     );
   }
   if (text.includes("No network/scheme registered")) {
-    return new PriceRefusedError(
-      `The price asks for another network or scheme than USDG on ${texel.network}`,
-    );
+    return new PriceRefusedError(noPriceOn(on));
   }
   return error;
 }
@@ -206,11 +262,12 @@ function refusedPayment(
 /** A client that pays Texel over x402 from one wallet. */
 export function createTexelX402(options: TexelX402Options): TexelX402 {
   const account = accountOf(options);
+  const on = networkOf(options.network);
   const apiUrl = (options.apiUrl ?? texel.apiUrl).replace(/\/+$/, "");
   const capMicros =
     options.maxPayment === undefined
       ? texel.capMicros
-      : parseUsdg(options.maxPayment);
+      : parseCap(options.maxPayment);
   const timeoutMs = options.timeoutMs ?? defaultTimeoutMs;
   const pollMs = options.pollMs ?? defaultPollMs;
   const baseFetch = options.fetch ?? globalThis.fetch;
@@ -230,22 +287,23 @@ export function createTexelX402(options: TexelX402Options): TexelX402 {
 
   async function buildPaying(): Promise<Paying> {
     const guard = guardOn
-      ? (await import("./guard.ts")).createGuard(account, capMicros)
+      ? (await import("./guard.ts")).createGuard(account, on, capMicros)
       : null;
     const scheme = new ExactEvmScheme(
       toClientEvmSigner(guard ? guard.signer : account),
     );
-    // The guard holds the cap while it is on; while it is off, the spend controls of the stock
-    // client hold it for USDG, and the client's own check holds the payee.
+    // The client registers the one network it pays on, so of the prices in a 402 it takes the one
+    // on that network. The guard holds the cap while it is on; while it is off, the spend controls
+    // of the stock client hold it for the token, and the client's own check holds the payee.
     const client = x402Client.fromConfig({
-      schemes: [{ network: texel.network, client: scheme }],
+      schemes: [{ network: on.network, client: scheme }],
       spendControls: guard
         ? false
         : {
             allowedAssets: [
               {
-                network: texel.network,
-                asset: texel.usdg,
+                network: on.network,
+                asset: on.asset,
                 maxAmountPerPayment: capMicros.toString(),
               },
             ],
@@ -254,9 +312,10 @@ export function createTexelX402(options: TexelX402Options): TexelX402 {
     const last: LastPrice = {};
     client.onBeforePaymentCreation(async (context) => {
       last.mimeType = context.paymentRequired.resource?.mimeType;
+      last.amount = context.selectedRequirements.amount;
       if (!guard) {
         last.refusal =
-          refusalOf(context.selectedRequirements, capMicros) ?? undefined;
+          refusalOf(context.selectedRequirements, on, capMicros) ?? undefined;
         return last.refusal ? { abort: true, reason: last.refusal } : undefined;
       }
       last.scan = guard.hold(
@@ -288,7 +347,7 @@ export function createTexelX402(options: TexelX402Options): TexelX402 {
     try {
       answer = await postOutput(ready.fetch, request);
     } catch (error) {
-      throw refusedPayment(error, ready, capMicros);
+      throw refusedPayment(error, ready, on, capMicros);
     } finally {
       ready.guard?.release();
     }
@@ -304,6 +363,7 @@ export function createTexelX402(options: TexelX402Options): TexelX402 {
     return {
       job: JSON.parse(body) as OutputJob,
       settled: header ? decodePaymentResponseHeader(header) : null,
+      amount: ready.last.amount ?? null,
       scans:
         ready.last.scan && scanOfAnswer
           ? { price: ready.last.scan, answer: scanOfAnswer }
@@ -347,6 +407,11 @@ export function createTexelX402(options: TexelX402Options): TexelX402 {
       payment: {
         transaction: paid.settled?.transaction ?? "",
         payer: paid.settled?.payer ?? account.address,
+        network: paid.settled?.network ?? on.network,
+        amount:
+          paid.amount && /^[0-9]+$/.test(paid.amount)
+            ? formatAmount(BigInt(paid.amount), on.symbol)
+            : "",
         usdg: job.price.usdg,
       },
       guard: paid.scans,
@@ -367,20 +432,18 @@ export function createTexelX402(options: TexelX402Options): TexelX402 {
       const required: PaymentRequired = decodePaymentRequiredHeader(header);
       const accepted = required.accepts.find(
         (terms) =>
-          terms.network === texel.network &&
-          sameAddress(terms.asset, texel.usdg),
+          terms.network === on.network && sameAddress(terms.asset, on.asset),
       );
-      if (!accepted) {
-        throw new PriceRefusedError(
-          `Texel asked for no payment in USDG on ${texel.network}`,
-        );
-      }
+      if (!accepted) throw new PriceRefusedError(noPriceOn(on));
       const micros = BigInt(accepted.amount);
+      const amount = formatAmount(micros, on.symbol);
       return {
-        usdg: formatUsdg(micros),
+        amount,
         micros,
+        token: on.symbol,
         payee: accepted.payTo as Address,
         network: accepted.network,
+        usdg: amount,
       };
     },
 
