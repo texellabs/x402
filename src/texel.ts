@@ -12,9 +12,10 @@ export const texel = {
   /** The contract of Texel credits, the one payee of every payment on Robinhood Chain. */
   payee: "0x0F9Ca8534Fe3E2282d3E483861319381219445f0",
   /**
-   * USDC on Base, since 0.2.0: Texel takes it for an output at the same price, paid to the
-   * treasury of Texel on Base. The 402 of Texel names Base second, after Robinhood Chain, and
-   * leaves Base out for a moment when Texel cannot settle there.
+   * USDC on Base, since 0.2.0: Texel takes it for an output, and since 0.3.0 for a request to
+   * Texel Brain, at the same price, paid to the treasury of Texel on Base. The 402 of Texel names
+   * Base second, after Robinhood Chain, and leaves Base out for a moment when Texel cannot settle
+   * there.
    */
   base: {
     /** Base as CAIP-2. */
@@ -30,6 +31,23 @@ export const texel = {
    * on 30 Nov 2026).
    */
   capMicros: 4_000_000n,
+  /**
+   * The minutes that one payment for a computer buys ahead, since 0.3.0: 10 to 1,440, a day, and
+   * 10 when the agent names none. A computer takes USDG on Robinhood Chain only.
+   */
+  computers: {
+    minMinutes: 10,
+    maxMinutes: 1_440,
+    defaultMinutes: 10,
+  },
+  /**
+   * Texel Brain, the AI model of Texel for agents, since 0.3.0: the path of its chat completions
+   * after the API, and the model a request names unless the agent names another.
+   */
+  brain: {
+    path: "/serverless/texel-brain/v1/chat/completions",
+    model: "texel-brain",
+  },
   /** The headers of x402 v2 over HTTP. */
   headers: {
     required: "PAYMENT-REQUIRED",

@@ -80,3 +80,41 @@ export class OutputTimeoutError extends Error {
     this.id = id;
   }
 }
+
+/**
+ * Texel took the payment, and the computer ended before it ran, as when it could not start. What
+ * it did not run stays credits of the wallet that paid, to spend or refund after signing in on
+ * texel.run.
+ */
+export class ComputerEndedError extends Error {
+  /** The id of the computer. */
+  readonly id: string;
+  /** Why it ended, as Texel says, such as "noCredits". */
+  readonly endReason: string;
+
+  constructor(id: string, endReason: string) {
+    super(
+      `The computer ${id} ended before it ran (${endReason}); what it did not run stays credits of the wallet that paid`,
+    );
+    this.name = "ComputerEndedError";
+    this.id = id;
+    this.endReason = endReason;
+  }
+}
+
+/**
+ * The computer was still starting when the wait ran out. It runs on the credits of the wallet that
+ * paid from the moment it runs until it ends: read it later by its id, or end it.
+ */
+export class ComputerTimeoutError extends Error {
+  /** The id of the computer. */
+  readonly id: string;
+
+  constructor(id: string) {
+    super(
+      `The computer ${id} was still starting when the wait ran out; read it later with computer("${id}"), or end it with endComputer("${id}")`,
+    );
+    this.name = "ComputerTimeoutError";
+    this.id = id;
+  }
+}

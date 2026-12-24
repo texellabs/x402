@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.3.0
+
+- `startComputer` pays for minutes of a computer of Texel, 10 to 1,440 of them, and waits until it
+  runs with SSH. It takes the size, the minutes, and the public SSH key of the computer, and
+  returns the computer with `ssh`, `creditsLastSeconds`, and the payment.
+- `computerPrice` reads the price of the minutes of a computer and pays nothing. `computer` reads
+  a computer and `endComputer` ends it, both with no key. `addComputerMinutes` pays for more
+  minutes from the same wallet.
+- A computer takes USDG on Robinhood Chain only: on Base, the computer methods that pay throw a
+  `PriceRefusedError` before any request. The client refuses minutes out of 10 to 1,440, and a
+  private key in place of the public one, before any request.
+- `brain` pays for one request to Texel Brain, the AI model of Texel for agents, on either
+  network, and returns its whole answer as a chat completion of the OpenAI API. Texel settles the
+  payment only when the credits of the wallet are too few for the request, and `payment.settled`
+  says whether it did. A request with `stream: true` throws before it is sent.
+- The new errors `ComputerEndedError` and `ComputerTimeoutError` say what became of a paid
+  computer that did not run.
+- A 402 that names a settle, as when Texel Brain made a payment credits and still found too few,
+  throws a `TexelError` with the words of Texel in place of a `PaymentRefusedError`.
+- `texel.computers` holds the minutes a payment buys, and `texel.brain` the path and the model of
+  Texel Brain.
+
 ## 0.2.0
 
 - The option `network` sets the network of the payments: `"robinhood"` for USDG on Robinhood
