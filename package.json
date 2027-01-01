@@ -1,6 +1,6 @@
 {
   "name": "@texellabs/x402",
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "Pay Texel with x402 from an agent's own wallet, through the guard of Agent Wormhole: AI outputs, computers with SSH, and requests to Texel Brain, in USDG on Robinhood Chain or USDC on Base, only to Texel, under a cap.",
   "license": "MIT",
   "author": "Texel Labs (https://texel.run)",

@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.3.1
+
+- The cap is 6 USDG a payment, or 6 USDC on Base, up from 4. The launch discount of Texel has
+  ended, so its priciest output, a Seedance 2.5 video of 30 seconds, costs 5.40 USDG over x402.
+- The cap now covers a day of the largest computer too, at 5.76 USDG. `maxPayment` sets another.
+
 ## 0.3.0
 
 - `startComputer` pays for minutes of a computer of Texel, 10 to 1,440 of them, and waits until it

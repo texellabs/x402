@@ -25,11 +25,11 @@ import { texel } from "./texel.ts";
 const apiUrl = "https://texel.test/api/v1";
 const sshKey =
   "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrPO6PVgUPjxQ5zZ0aZBF2l7pPz6nKdJaL0x agent";
-/** The micro-USDG of one minute of a computer of 2 vCPUs at its rate less 30%. */
-const microsPerMinute = 700;
+/** The micro-USDG of one minute of a computer of 2 vCPUs at its rate. */
+const microsPerMinute = 1_000;
 
 type FakeOptions = {
-  /** What a start of any minutes costs, in micro-USDG; the minutes times 700 unless set. */
+  /** What a start of any minutes costs, in micro-USDG; the minutes times 1,000 unless set. */
   amount?: string;
   /** How the computer starts: it runs on the second read unless it ends or stays starting. */
   start?: "runs" | "ends" | "staysStarting";
@@ -77,7 +77,7 @@ function requiredOf(path: string, amount: string): PaymentRequired {
     resource: {
       url: `${apiUrl}${path}`,
       description:
-        "Minutes of a computer of Texel for AI agents: 2 to 8 vCPUs with SSH and the agents ready, billed by the second at its listed rate less 30%",
+        "Minutes of a computer of Texel for AI agents: 2 to 8 vCPUs with SSH and the agents ready, billed by the second at its listed rate",
       mimeType: "application/json",
     },
     accepts: [
@@ -222,8 +222,8 @@ test("the price of a computer comes from the 402 of Texel, and nothing is signed
     size: "cpu-2",
     minutes: 30,
   });
-  assert.equal(price.amount, "0.021 USDG");
-  assert.equal(price.micros, 21_000n);
+  assert.equal(price.amount, "0.03 USDG");
+  assert.equal(price.micros, 30_000n);
   assert.equal(price.token, "USDG");
   assert.equal(price.payee, texel.payee);
   assert.equal(price.network, texel.network);
@@ -246,7 +246,7 @@ for (const guard of [true, false]) {
     assert.equal(fake.signed[0].to.toLowerCase(), texel.payee.toLowerCase());
     assert.equal(fake.signed[0].network, texel.network);
     assert.equal(fake.signed[0].asset, texel.usdg);
-    assert.equal(fake.signed[0].value, "7000");
+    assert.equal(fake.signed[0].value, "10000");
     assert.equal(fake.signed[0].from, client.address);
     assert.equal(computer.id, "cmp_1");
     assert.equal(computer.status, "running");
@@ -258,7 +258,7 @@ for (const guard of [true, false]) {
     assert.equal(computer.payment.transaction, `0x${"1".padStart(64, "0")}`);
     assert.equal(computer.payment.payer, client.address);
     assert.equal(computer.payment.network, texel.network);
-    assert.equal(computer.payment.amount, "0.007 USDG");
+    assert.equal(computer.payment.amount, "0.01 USDG");
     const started = fake.bodies.find(
       (each) => each.path === "/computers",
     )?.body;
@@ -271,10 +271,12 @@ for (const guard of [true, false]) {
     }
   });
 
-  test(`a computer over the cap is refused before a signature, and a cap of the agent's own above it pays (guard ${guard ? "on" : "off"})`, async () => {
+  test(`a computer over the cap of the agent is refused before a signature, and the cap of the client covers a day of any size (guard ${guard ? "on" : "off"})`, async () => {
     const day = { size: "cpu-8", minutes: 1_440, sshKey };
-    const fake = fakeTexel({ amount: "4032000" });
-    const refused = clientOf(fake, { guard }).startComputer(day);
+    const fake = fakeTexel({ amount: "5760000" });
+    const refused = clientOf(fake, { guard, maxPayment: "5" }).startComputer(
+      day,
+    );
     if (guard) {
       await assert.rejects(refused, (error: unknown) => {
         assert.ok(error instanceof GuardRefusedError);
@@ -284,16 +286,14 @@ for (const guard of [true, false]) {
     } else {
       await assert.rejects(refused, (error: unknown) => {
         assert.ok(error instanceof PriceRefusedError);
-        assert.match(error.message, /more than the cap of 4 USDG/);
+        assert.match(error.message, /more than the cap of 5 USDG/);
         return true;
       });
     }
     assert.equal(fake.signed.length, 0);
-    const paid = await clientOf(fake, { guard, maxPayment: "5" }).startComputer(
-      day,
-    );
+    const paid = await clientOf(fake, { guard }).startComputer(day);
     assert.equal(fake.signed.length, 1);
-    assert.equal(paid.payment.amount, "4.032 USDG");
+    assert.equal(paid.payment.amount, "5.76 USDG");
   });
 }
 
@@ -303,8 +303,8 @@ test("startComputer buys 10 minutes when it names none", async () => {
     size: "cpu-2",
     sshKey,
   });
-  assert.equal(fake.signed[0].value, "7000");
-  assert.equal(computer.payment.amount, "0.007 USDG");
+  assert.equal(fake.signed[0].value, "10000");
+  assert.equal(computer.payment.amount, "0.01 USDG");
   const started = fake.bodies.find((each) => each.path === "/computers")
     ?.body as { minutes: number };
   assert.equal(started.minutes, texel.computers.defaultMinutes);
@@ -431,10 +431,10 @@ test("addComputerMinutes pays for more minutes, and the credits last longer", as
   const client = clientOf(fake);
   const more = await client.addComputerMinutes("cmp_7", 20);
   assert.equal(fake.signed.length, 1);
-  assert.equal(fake.signed[0].value, "14000");
+  assert.equal(fake.signed[0].value, "20000");
   assert.equal(more.id, "cmp_7");
   assert.equal(more.creditsLastSeconds, 1_100);
-  assert.equal(more.payment.amount, "0.014 USDG");
+  assert.equal(more.payment.amount, "0.02 USDG");
   assert.equal(more.payment.transaction, `0x${"1".padStart(64, "0")}`);
   assert.equal(more.guard?.answer.decision, "allow");
   const asked = fake.bodies.filter((each) => each.path.endsWith("/minutes"));

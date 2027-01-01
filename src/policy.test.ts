@@ -10,7 +10,7 @@ const terms = {
   network: texel.network,
   asset: texel.usdg,
   payTo: texel.payee,
-  amount: "2936",
+  amount: "4194",
 };
 
 const baseTerms = {
@@ -18,7 +18,7 @@ const baseTerms = {
   network: texel.base.network,
   asset: texel.base.usdc,
   payTo: texel.base.payee,
-  amount: "2936",
+  amount: "4194",
 };
 
 test("a price of Texel under the cap passes, in any case of its addresses", () => {
@@ -84,16 +84,16 @@ test("on Base, the contract of Texel credits or USDG is refused too", () => {
 
 test("a price over the cap, or an amount that is no whole number, is refused", () => {
   assert.match(
-    refusalOf({ ...terms, amount: "4000001" }, robinhood, texel.capMicros) ??
+    refusalOf({ ...terms, amount: "6000001" }, robinhood, texel.capMicros) ??
       "",
-    /4\.000001 USDG is more than the cap of 4 USDG/,
+    /6\.000001 USDG is more than the cap of 6 USDG/,
   );
   assert.match(
-    refusalOf({ ...baseTerms, amount: "4000001" }, base, texel.capMicros) ?? "",
-    /4\.000001 USDC is more than the cap of 4 USDC/,
+    refusalOf({ ...baseTerms, amount: "6000001" }, base, texel.capMicros) ?? "",
+    /6\.000001 USDC is more than the cap of 6 USDC/,
   );
   assert.equal(
-    refusalOf({ ...terms, amount: "4000000" }, robinhood, texel.capMicros),
+    refusalOf({ ...terms, amount: "6000000" }, robinhood, texel.capMicros),
     null,
   );
   assert.match(
@@ -103,7 +103,7 @@ test("a price over the cap, or an amount that is no whole number, is refused", (
 });
 
 test("amounts read and write with the decimals they need", () => {
-  assert.equal(formatAmount(2_936n, "USDG"), "0.002936 USDG");
+  assert.equal(formatAmount(4_194n, "USDG"), "0.004194 USDG");
   assert.equal(formatAmount(4_000_000n, "USDC"), "4 USDC");
   assert.equal(formatAmount(3_780_000n, "USDG"), "3.78 USDG");
   assert.equal(parseCap("0.5"), 500_000n);

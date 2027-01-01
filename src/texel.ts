@@ -26,11 +26,11 @@ export const texel = {
     payee: "0x7FA91F28519b17AeD437e1cf1ee46f5ADf359EdD",
   },
   /**
-   * The most one payment may move unless the agent sets less, in micro-USDG or micro-USDC: 4,
-   * above the priciest output of Texel over x402 (a Seedance 2.5 video of 30 seconds, 3.78 USDG,
-   * on 30 Nov 2026).
+   * The most one payment may move unless the agent sets another, in micro-USDG or micro-USDC: 6
+   * since 0.3.1, above the priciest output of Texel over x402 (a Seedance 2.5 video of 30 seconds,
+   * 5.40 USDG since 1 Jan 2027) and a day of its largest computer (5.76 USDG).
    */
-  capMicros: 4_000_000n,
+  capMicros: 6_000_000n,
   /**
    * The minutes that one payment for a computer buys ahead, since 0.3.0: 10 to 1,440, a day, and
    * 10 when the agent names none. A computer takes USDG on Robinhood Chain only.

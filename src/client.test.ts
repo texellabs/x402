@@ -63,13 +63,13 @@ function jobOf(
 }
 
 function fakeTexel(options: FakeOptions = {}) {
-  const amount = options.amount ?? "2936";
+  const amount = options.amount ?? "4194";
   const required: PaymentRequired = {
     x402Version: 2,
     resource: {
       url: `${apiUrl}/outputs`,
       description:
-        "One output of Texel: an image, a video, a voice, or a 3D asset, at its listed price less 30%",
+        "One output of Texel: an image, a video, a voice, or a 3D asset, at its listed price",
       mimeType: "application/json",
     },
     accepts: [
@@ -171,9 +171,9 @@ const request = { model: "flux-schnell", prompt: "A GPU on a marble table" };
 test("the price comes from the 402 of Texel, and nothing is signed", async () => {
   const fake = fakeTexel();
   const price = await clientOf(fake).price(request);
-  assert.equal(price.amount, "0.002936 USDG");
-  assert.equal(price.usdg, "0.002936 USDG");
-  assert.equal(price.micros, 2_936n);
+  assert.equal(price.amount, "0.004194 USDG");
+  assert.equal(price.usdg, "0.004194 USDG");
+  assert.equal(price.micros, 4_194n);
   assert.equal(price.token, "USDG");
   assert.equal(price.payee, texel.payee);
   assert.equal(price.network, texel.network);
@@ -183,8 +183,8 @@ test("the price comes from the 402 of Texel, and nothing is signed", async () =>
 test("on Base, the price is the one in USDC to the treasury, and nothing is signed", async () => {
   const fake = fakeTexel();
   const price = await clientOf(fake, { network: "base" }).price(request);
-  assert.equal(price.amount, "0.002936 USDC");
-  assert.equal(price.micros, 2_936n);
+  assert.equal(price.amount, "0.004194 USDC");
+  assert.equal(price.micros, 4_194n);
   assert.equal(price.token, "USDC");
   assert.equal(price.payee, texel.base.payee);
   assert.equal(price.network, texel.base.network);
@@ -200,7 +200,7 @@ for (const guard of [true, false]) {
     assert.equal(fake.signed[0].to.toLowerCase(), texel.payee.toLowerCase());
     assert.equal(fake.signed[0].network, texel.network);
     assert.equal(fake.signed[0].asset, texel.usdg);
-    assert.equal(fake.signed[0].value, "2936");
+    assert.equal(fake.signed[0].value, "4194");
     assert.equal(fake.signed[0].from, client.address);
     assert.deepEqual(Buffer.from(made.bytes), file);
     assert.equal(made.mimeType, "image/jpeg");
@@ -208,7 +208,7 @@ for (const guard of [true, false]) {
     assert.equal(made.payment.transaction, `0x${"1".padStart(64, "0")}`);
     assert.equal(made.payment.payer, client.address);
     assert.equal(made.payment.network, texel.network);
-    assert.equal(made.payment.amount, "0.002936 USDG");
+    assert.equal(made.payment.amount, "0.004194 USDG");
     if (guard) {
       assert.equal(made.guard?.price.decision, "allow");
       assert.equal(made.guard?.answer.decision, "allow");
@@ -233,7 +233,7 @@ for (const guard of [true, false]) {
   });
 
   test(`a price over the cap is refused before a signature (guard ${guard ? "on" : "off"})`, async () => {
-    const fake = fakeTexel({ amount: "4000001" });
+    const fake = fakeTexel({ amount: "6000001" });
     const made = clientOf(fake, { guard }).make(request);
     if (guard) {
       await assert.rejects(made, (error: unknown) => {
@@ -258,11 +258,11 @@ for (const guard of [true, false]) {
       fake.signed[0].to.toLowerCase(),
       texel.base.payee.toLowerCase(),
     );
-    assert.equal(fake.signed[0].value, "2936");
+    assert.equal(fake.signed[0].value, "4194");
     assert.equal(fake.signed[0].from, client.address);
     assert.deepEqual(Buffer.from(made.bytes), file);
     assert.equal(made.payment.network, texel.base.network);
-    assert.equal(made.payment.amount, "0.002936 USDC");
+    assert.equal(made.payment.amount, "0.004194 USDC");
     assert.equal(made.payment.payer, client.address);
     if (guard) {
       assert.equal(made.guard?.price.decision, "allow");
@@ -290,7 +290,7 @@ for (const guard of [true, false]) {
   });
 
   test(`on Base, a price over the cap is refused before a signature (guard ${guard ? "on" : "off"})`, async () => {
-    const fake = fakeTexel({ amount: "4000001" });
+    const fake = fakeTexel({ amount: "6000001" });
     const made = clientOf(fake, { guard, network: "base" }).make(request);
     if (guard) {
       await assert.rejects(made, (error: unknown) => {
@@ -323,7 +323,7 @@ for (const guard of [true, false]) {
     const made = await clientOf(fake, { guard }).make(request);
     assert.equal(fake.signed.length, 1);
     assert.equal(fake.signed[0].network, texel.network);
-    assert.equal(made.payment.amount, "0.002936 USDG");
+    assert.equal(made.payment.amount, "0.004194 USDG");
   });
 }
 

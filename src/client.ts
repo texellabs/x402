@@ -81,7 +81,7 @@ export type OutputRequest = {
 
 /** What an output costs over x402 on the network of the client, as Texel sent it. */
 export type Price = {
-  /** The price with its token, such as "0.002936 USDG" or "0.002936 USDC". */
+  /** The price with its token, such as "0.004194 USDG" or "0.004194 USDC". */
   amount: string;
   /** The price in micros of its token. */
   micros: bigint;
@@ -126,7 +126,7 @@ export type MadeOutput = {
     payer: string;
     /** The network the payment settled on, as CAIP-2. */
     network: string;
-    /** What the payment moved, with its token, such as "0.002936 USDC". */
+    /** What the payment moved, with its token, such as "0.004194 USDC". */
     amount: string;
     /** @deprecated Since 0.2.0, read `amount`. The price of the output, as Texel reads it. */
     usdg: string;
@@ -145,7 +145,7 @@ export type Payment = {
   payer: string;
   /** The network the payment settled on, as CAIP-2. */
   network: string;
-  /** What the payment moved, with its token, such as "0.007 USDG". */
+  /** What the payment moved, with its token, such as "0.01 USDG". */
   amount: string;
 };
 
@@ -251,7 +251,7 @@ export type BrainPayment = {
   payer: string;
   /** The network of the payment, as CAIP-2. */
   network: string;
-  /** What the wallet signed for, the most a request can cost, such as "0.001377 USDG". */
+  /** What the wallet signed for, the most a request can cost, such as "0.001967 USDG". */
   amount: string;
 };
 
@@ -614,7 +614,7 @@ export function createTexelX402(options: TexelX402Options): TexelX402 {
     };
   }
 
-  /** The amount a wallet signed, with its token, such as "0.007 USDG"; "" when none is known. */
+  /** The amount a wallet signed, with its token, such as "0.01 USDG"; "" when none is known. */
   function amountText(amount: string | null): string {
     return amount && /^[0-9]+$/.test(amount)
       ? formatAmount(BigInt(amount), on.symbol)

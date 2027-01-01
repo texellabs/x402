@@ -58,7 +58,7 @@ const price = await texel.price({
   model: "flux-schnell",
   prompt: "A GPU on a marble table",
 });
-console.log(price.amount); // for example "0.002936 USDG"
+console.log(price.amount); // for example "0.004194 USDG"
 ```
 
 ## Start a computer
@@ -96,8 +96,8 @@ moves no money.
 - A wallet runs two computers at once.
 - A computer takes USDG on Robinhood Chain only. On a client with `network: "base"`, the computer
   methods that pay throw a `PriceRefusedError` and pay nothing.
-- A long computer can cost more than the cap of 4 USDG. Set `maxPayment` to at least the price of
-  the minutes you buy.
+- The cap of 6 USDG covers a day of the largest computer. When you set a lower `maxPayment`, keep
+  it at or above the price of the minutes you buy.
 
 ## Ask Texel Brain
 
@@ -161,9 +161,8 @@ anyone else.
 
 ## Set a lower cap
 
-The cap is 4 USDG, or 4 USDC on Base, unless you set another. 4 is more than the price of every
-output of Texel and of the most a request to Texel Brain costs. The minutes of a computer can
-cost more: set `maxPayment` to at least their price.
+The cap is 6 USDG, or 6 USDC on Base, unless you set another. 6 is more than the price of every
+output of Texel, of the most a request to Texel Brain costs, and of a day of the largest computer.
 
 ```js
 const texel = createTexelX402({
@@ -192,7 +191,7 @@ token of the network, under the cap. It does not check the signature or the text
 | `account`    | viem `LocalAccount`     | none                       | A viem account in place of a key.                                      |
 | `network`    | `"robinhood"`, `"base"` | `"robinhood"`              | The network of the payments: USDG on Robinhood Chain, or USDC on Base. |
 | `guard`      | boolean                 | `true`                     | The guard of Agent Wormhole.                                           |
-| `maxPayment` | string, in USDG or USDC | `"4"`                      | The most that one payment may move.                                    |
+| `maxPayment` | string, in USDG or USDC | `"6"`                      | The most that one payment may move.                                    |
 | `timeoutMs`  | number                  | 15 minutes                 | How long `make` waits for an output, and `startComputer` for SSH.      |
 | `pollMs`     | number                  | 2 seconds                  | How often `make` and `startComputer` read while they wait.             |
 | `apiUrl`     | string                  | `https://texel.run/api/v1` | The API of Texel.                                                      |

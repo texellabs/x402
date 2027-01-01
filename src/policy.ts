@@ -19,7 +19,7 @@ export function sameAddress(a: string, b: string): boolean {
   return a.toLowerCase() === b.toLowerCase();
 }
 
-/** "0.002936 USDG" or "4 USDC": micros of a token, with the decimals they need. */
+/** "0.004194 USDG" or "4 USDC": micros of a token, with the decimals they need. */
 export function formatAmount(micros: bigint, symbol: string): string {
   const whole = micros / MICROS_PER_TOKEN;
   const fraction = (micros % MICROS_PER_TOKEN)

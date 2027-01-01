@@ -21,7 +21,7 @@ import { texel } from "./texel.ts";
 
 const apiUrl = "https://texel.test/api/v1";
 /** The most a request to Texel Brain costs over x402, in micro-USDG or micro-USDC. */
-const most = "1377";
+const most = "1967";
 
 type FakeOptions = {
   /** Whether the payment settles: only when the credits of the wallet are too few. */
@@ -185,7 +185,7 @@ for (const guard of [true, false]) {
       transaction: `0x${"1".padStart(64, "0")}`,
       payer: client.address,
       network: texel.network,
-      amount: "0.001377 USDG",
+      amount: "0.001967 USDG",
     });
     if (guard) {
       assert.equal(answer.guard?.price.decision, "allow");
@@ -206,7 +206,7 @@ for (const guard of [true, false]) {
       transaction: "",
       payer: client.address,
       network: texel.network,
-      amount: "0.001377 USDG",
+      amount: "0.001967 USDG",
     });
   });
 
@@ -222,7 +222,7 @@ for (const guard of [true, false]) {
       texel.base.payee.toLowerCase(),
     );
     assert.equal(answer.payment.network, texel.base.network);
-    assert.equal(answer.payment.amount, "0.001377 USDC");
+    assert.equal(answer.payment.amount, "0.001967 USDC");
   });
 
   test(`a cap below the most a request costs stops before a signature (guard ${guard ? "on" : "off"})`, async () => {
